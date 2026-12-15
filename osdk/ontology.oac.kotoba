@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isco-7549
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.crafttradesworkshopscheduling.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isco-7549")
+  (:iri-base "https://itonami.cloud/ns/craft-trades-workshop-scheduling#")
+
+  (class :craft-trades-workshop-scheduling/WorkshopCrew
+    (:extends [:kotoba/Resource])
+    (:implements [:craft-trades-workshop-scheduling/DomainGovernedArtifact])
+    (:primary-key :craft-trades-workshop-scheduling/entityId)
+    (:required [:craft-trades-workshop-scheduling/entityId :craft-trades-workshop-scheduling/crewName :craft-trades-workshop-scheduling/memberCount :craft-trades-workshop-scheduling/activeStatus :craft-trades-workshop-scheduling/lastUpdated])
+    (:invariant "No actor action may proceed without a matching active GovernorPolicy enforcement check.")
+    (:meaning "Governor enforcement layer that gates actor actions before execution"))
+
+  (class :craft-trades-workshop-scheduling/CraftTask
+    (:extends [:kotoba/Resource])
+    (:implements [:craft-trades-workshop-scheduling/DomainGovernedArtifact])
+    (:primary-key :craft-trades-workshop-scheduling/entityId)
+    (:required [:craft-trades-workshop-scheduling/entityId :craft-trades-workshop-scheduling/taskTitle :craft-trades-workshop-scheduling/estimatedHours :craft-trades-workshop-scheduling/completionStatus :craft-trades-workshop-scheduling/scheduledStart])
+    (:invariant "Every CraftTask must have at least one linked SupplyOrder in fulfilledStatus=true before completionStatus is set.")
+    (:meaning "Closed-loop process connecting craft task requirements to supply order fulfillment"))
+
+  (class :craft-trades-workshop-scheduling/SupplyOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:craft-trades-workshop-scheduling/DomainGovernedArtifact])
+    (:primary-key :craft-trades-workshop-scheduling/entityId)
+    (:required [:craft-trades-workshop-scheduling/entityId :craft-trades-workshop-scheduling/orderReference :craft-trades-workshop-scheduling/quantity :craft-trades-workshop-scheduling/fulfilledStatus :craft-trades-workshop-scheduling/orderDate])
+    (:invariant "SafetyHazardReport severityScore must be within [0.0, 10.0] and hazardCategory must match the generic taxonomy.")
+    (:meaning "Generic safety reporting scope boundary for ISCO-08 7549 craft trades"))
+
+  (class :craft-trades-workshop-scheduling/GovernorPolicy
+    (:extends [:kotoba/Resource])
+    (:implements [:craft-trades-workshop-scheduling/DomainGovernedArtifact])
+    (:primary-key :craft-trades-workshop-scheduling/entityId)
+    (:required [:craft-trades-workshop-scheduling/entityId :craft-trades-workshop-scheduling/policyName :craft-trades-workshop-scheduling/enforcementLevel :craft-trades-workshop-scheduling/isActive :craft-trades-workshop-scheduling/lastReview])
+    (:invariant "AuditLedgerEntry records are append-only; verifiedStatus cannot transition from true to false.")
+    (:meaning "Append-only audit trail ensuring traceability of all governor-gated actions"))
+
+  (class :craft-trades-workshop-scheduling/SafetyHazardReport
+    (:extends [:kotoba/Resource])
+    (:implements [:craft-trades-workshop-scheduling/DomainGovernedArtifact])
+    (:primary-key :craft-trades-workshop-scheduling/entityId)
+    (:required [:craft-trades-workshop-scheduling/entityId :craft-trades-workshop-scheduling/hazardCategory :craft-trades-workshop-scheduling/severityScore :craft-trades-workshop-scheduling/resolvedStatus :craft-trades-workshop-scheduling/reportedAt])
+    (:invariant "A WorkshopCrew with activeStatus=false must not have any linked CraftTask with completionStatus=false.")
+    (:meaning "Relational constraint binding workshop crews to craft tasks for scheduling"))
+
+  (class :craft-trades-workshop-scheduling/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:craft-trades-workshop-scheduling/DomainGovernedArtifact])
+    (:primary-key :craft-trades-workshop-scheduling/entityId)
+    (:required [:craft-trades-workshop-scheduling/entityId :craft-trades-workshop-scheduling/actionType :craft-trades-workshop-scheduling/actorIdentity :craft-trades-workshop-scheduling/verifiedStatus :craft-trades-workshop-scheduling/recordedAt])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An immutable audit record capturing actor actions, governor decisions, and supply-chain events."))
+
+  (relation :craft-trades-workshop-scheduling/crewAssignedTasks
+    (:from :craft-trades-workshop-scheduling/WorkshopCrew)
+    (:to :craft-trades-workshop-scheduling/CraftTask)
+    (:foreign-key :craft-trades-workshop-scheduling/entityId))
+
+  (relation :craft-trades-workshop-scheduling/taskRequiresSupply
+    (:from :craft-trades-workshop-scheduling/CraftTask)
+    (:to :craft-trades-workshop-scheduling/SupplyOrder)
+    (:foreign-key :craft-trades-workshop-scheduling/entityId))
+
+  (relation :craft-trades-workshop-scheduling/governorEnforcesPolicy
+    (:from :craft-trades-workshop-scheduling/GovernorPolicy)
+    (:to :craft-trades-workshop-scheduling/AuditLedgerEntry)
+    (:foreign-key :craft-trades-workshop-scheduling/entityId))
+
+  (relation :craft-trades-workshop-scheduling/hazardLinkedToTask
+    (:from :craft-trades-workshop-scheduling/SafetyHazardReport)
+    (:to :craft-trades-workshop-scheduling/CraftTask)
+    (:foreign-key :craft-trades-workshop-scheduling/entityId))
+
+  (relation :craft-trades-workshop-scheduling/supplyOrderedByCrew
+    (:from :craft-trades-workshop-scheduling/WorkshopCrew)
+    (:to :craft-trades-workshop-scheduling/SupplyOrder)
+    (:foreign-key :craft-trades-workshop-scheduling/entityId))
+
+  (action :craft-trades-workshop-scheduling/schedule-craft-task
+    (:target :craft-trades-workshop-scheduling/CraftTask)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Assign a new craft task to a workshop crew with estimated hours and start time."))
+
+  (action :craft-trades-workshop-scheduling/dispatch-supply-order
+    (:target :craft-trades-workshop-scheduling/SupplyOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Place or dispatch a material/tool supply order linked to an active craft task."))
+
+  (action :craft-trades-workshop-scheduling/approve-governor-policy
+    (:target :craft-trades-workshop-scheduling/GovernorPolicy)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Activate or update a governor policy to enforce compliance across workshop operations."))
+
+  (action :craft-trades-workshop-scheduling/file-safety-hazard
+    (:target :craft-trades-workshop-scheduling/SafetyHazardReport)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a generic safety hazard observation tied to a craft task or workshop area."))
+
+  (action :craft-trades-workshop-scheduling/commit-audit-entry
+    (:target :craft-trades-workshop-scheduling/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable, verified entry to the audit ledger for any governed action."))
+
+)
