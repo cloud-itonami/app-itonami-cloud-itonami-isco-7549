@@ -1,11 +1,33 @@
 export const REPO_FULL_NAME = "cloud-itonami/app-itonami-cloud-itonami-isco-7549" as const;
 export const ONTOLOGY_RID = "ri.ontology.main.ontology.cloud-itonami-app-itonami-cloud-itonami-isco-754-v1" as const;
-export const ONTOLOGY_NAMESPACE = "cloud.itonami.crafttradesworkshopscheduling" as const;
+export const ONTOLOGY_NAMESPACE = "cloud.itonami.isco7549" as const;
 export const ONTOLOGY_API_NAME = "cloudItonamiAppItonamiCloudItonamiIsco7549" as const;
-export const ONTOLOGY_DISPLAY_NAME = "Craft Trades Workshop Scheduling & Logistics Coordination" as const;
-export const ONTOLOGY_SUMMARY = "Ontology for ISCO-08 7549 craft workshop scheduling, crew management, supply coordination, and governor-gated actor governance." as const;
-export const INTERFACE_API_NAME = "DomainGovernedArtifact" as const;
-export const SDK_PACKAGE_NAME = "@itonami/craft-trades-workshop-scheduling-osdk/1" as const;
+export const ONTOLOGY_DISPLAY_NAME = "ISCO-7549 Canonical Taxonomy" as const;
+export const ONTOLOGY_SUMMARY = "ISCO-7549: cloud-itonami-isco-7549" as const;
+export const INTERFACE_API_NAME = "gov.DomainGovernedArtifact" as const;
+export const CROSS_ONTOLOGY_MODE = true as const;
+export const ONTOLOGY_VERIFICATION_STATE = "confirmed" as const;
+export const CANONICAL_PARENT_OBJECT = "oac.BunruiTaikeiScheme" as const;
+export const CANONICAL_PARENT_INTERFACE = "oac.ShokugyoGyoseiBunrui" as const;
+export const IMPORTED_ONTOLOGY_REFS = ["west-manifest.governance-core (gov.DomainGovernedArtifact, gov.RepositoryAnchor)","itonami.oac.keisan.shushu (oac.BunruiTaikeiScheme)"] as const;
+export const CROSS_ONTOLOGY_LINKS = [
+  {
+    "apiName": "isco7549ToRepositoryAnchor",
+    "fromObject": "Isco7549SchemeEntry",
+    "targetObject": "gov.RepositoryAnchor",
+    "targetOntology": "west-manifest.governance-core",
+    "foreignKey": "repositoryAnchorId"
+  },
+  {
+    "apiName": "isco7549ToCanonicalParent",
+    "fromObject": "Isco7549SchemeEntry",
+    "targetObject": "oac.BunruiTaikeiScheme",
+    "targetOntology": "itonami.oac.keisan.shushu",
+    "foreignKey": "canonicalTargetId"
+  }
+] as const;
+export const MD_DOCS_INDEXED = 9 as const;
+export const SDK_PACKAGE_NAME = "@itonami/isco-7549-osdk/1" as const;
 export const GREEN_CROSS_ADR = "ADR-2608130100" as const;
 export const CREDENTIAL_CARDS_ADR = "ADR-0093" as const;
 export const RESERVED_YATAVERSE_PORT = 8788 as const;
@@ -17,33 +39,23 @@ export const GOVERNANCE_STATUSES = ["admitted", "passed", "recorded", "blocked"]
 export type GovernanceStatus = (typeof GOVERNANCE_STATUSES)[number];
 
 export const OBJECT_TYPE_PRIMARY_KEYS = {
-  "WorkshopCrew": "entityId",
-  "CraftTask": "entityId",
-  "SupplyOrder": "entityId",
-  "GovernorPolicy": "entityId",
-  "SafetyHazardReport": "entityId",
-  "AuditLedgerEntry": "entityId"
+  "Isco7549SchemeEntry": "schemeEntryId",
+  "Isco7549ConceptNode": "conceptNodeId",
+  "Isco7549CrosswalkEdge": "crosswalkEdgeId",
+  "Isco7549Receipt": "receiptId"
 } as const;
 export const ACTION_BINDINGS = {
-  "schedule-craft-task": {
-    "objectType": "CraftTask",
-    "primaryKey": "entityId"
+  "confirm-taxonomy-scheme": {
+    "objectType": "Isco7549SchemeEntry",
+    "primaryKey": "schemeEntryId"
   },
-  "dispatch-supply-order": {
-    "objectType": "SupplyOrder",
-    "primaryKey": "entityId"
+  "register-concept-node": {
+    "objectType": "Isco7549ConceptNode",
+    "primaryKey": "conceptNodeId"
   },
-  "approve-governor-policy": {
-    "objectType": "GovernorPolicy",
-    "primaryKey": "entityId"
-  },
-  "file-safety-hazard": {
-    "objectType": "SafetyHazardReport",
-    "primaryKey": "entityId"
-  },
-  "commit-audit-entry": {
-    "objectType": "AuditLedgerEntry",
-    "primaryKey": "entityId"
+  "record-crosswalk-edge": {
+    "objectType": "Isco7549CrosswalkEdge",
+    "primaryKey": "crosswalkEdgeId"
   }
 } as const;
 export type ActionApiName = keyof typeof ACTION_BINDINGS;
